@@ -54,7 +54,7 @@ canvas.height = Math.round(H * DPR);
 const charCanvas = document.createElement('canvas');
 const CSS = 2;                       // ซูเปอร์แซมเปิล 2x ให้ขอบคม
 const C_OX = 100, C_OY = 160;        // จุดกำเนิด (กึ่งกลางเท้า) ในพิกัด offscreen
-const HS = 1.12;                     // สเกลหัว (ผลวัดสไปรต์จริง: หัว ≈58% ของความสูง)
+const HEAD_X = 1.035, HEAD_Y = 1.18; // Account for the final vertical sprite scaling.
 const SQ = 0.88;                     // บีบแนวตั้งรวม → สัดส่วนป้อมแบบสไปรต์จริง
 charCanvas.width = 200 * CSS;
 charCanvas.height = 205 * CSS;
@@ -195,7 +195,7 @@ const NO_OL = new Set(['freckles', 'stubble', 'blushdot', 'tear', 'fangs', 'face
 /* โหมดยืนหันหน้าตรงแบบภาพทางการ: แขน-ขาสมมาตร + หน้าอยู่กึ่งกลางหัว
    (ท่าวิ่งในเกมยังเป็นมุมข้างเหมือนเดิม) */
 let FRONT = false;
-const FACE_P = new Set(['glasses', 'patch', 'freckles', 'blushdot', 'fangs', 'tear', 'stubble', 'facepaint', 'beard', 'mustache', 'jawbeard']);
+const FACE_P = new Set(['glasses', 'patch', 'freckles', 'blushdot', 'fangs', 'tear', 'stubble', 'facepaint', 'beard', 'mustache', 'jawbeard', 'bigbeard']);
 const _protoFill = CanvasRenderingContext2D.prototype.fill;
 CanvasRenderingContext2D.prototype.fill = function (...a) {
   _protoFill.apply(this, a);
@@ -553,7 +553,7 @@ function CK(id, name, grade, cost, col, deco, ex) {
 const CHARS = [
   Object.assign({ id: 'brave', name: 'คุกกี้ผู้กล้า', cost: 0,
     desc: ['สมดุลทุกด้าน', 'เพื่อนคู่ใจนักวิ่ง'],
-    body: '#d78e4b', icing: '#fff8f0', button: '#e0453a', cheek: 'rgba(242,120,145,.6)', eye: '#1e78d2',
+    body: '#f2b567', icing: '#fff8f0', button: '#e0453a', cheek: 'rgba(242,120,145,.6)', eye: '#1e78d2',
     jumps: 2, hpBonus: 0, revives: 1, boostBonus: 0, comboT: 1.2, pitGuard: 1 },
     { grade: 'C', deco: null, eyeS: 'fierce', sk: 'strike', mate: 'chocodrop' }),
   Object.assign({ id: 'berry', name: 'คุกกี้สตรอว์เบอร์รี', cost: 1500,
@@ -6270,13 +6270,10 @@ function runDecos(ch, phase, RIM) {
         ctx.beginPath(); ctx.arc(-10, -51, 1.6, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.arc(10, -51, 1.6, 0, TAU); ctx.fill();
       } else if (p === 'suit') {
-        // บอดี้สูทคลุมตัว+ขา (ฮีโร่/หน่วยรบ) — เหลือหัว/มือเป็นสีคุกกี้
+        // The legs already carry the suit colour and follow the running pose.
         ctx.fillStyle = c;
-        roundRect(-15, -58, 30, 31, 12); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(0, -29, 17.5, 11.5, 0, 0, TAU); ctx.fill();
-        ctx.lineWidth = 12; ctx.strokeStyle = c; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-7.5, -26); ctx.lineTo(-8, 0); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(7.5, -26); ctx.lineTo(8, 0); ctx.stroke();
+        roundRect(-15, -56, 30, 31, 12); ctx.fill();
+        oval(0, -30, 16.5, 10.5, c);
         ctx.fillStyle = 'rgba(255,255,255,.25)';
         roundRect(-10, -54, 7, 10, 3.5); ctx.fill();
         // ตะเข็บกลาง + เข็มขัดจาง ๆ
@@ -6408,7 +6405,7 @@ function runHeadDecos(ch, RIM, EYE) {
     } else if (p === 'curl') {
       // ลอนใหญ่เต็มหัว + ลอนข้างแก้ม
       drewHair = true; ctx.fillStyle = c;
-      for (const [x, y, r] of [[-18, -16, 11], [-2, -23, 12.5], [14, -18, 11], [-27, -4, 8.5], [27, -6, 8.5], [0, -12, 12]])
+      for (const [x, y, r] of [[-18, -16, 11], [-2, -23, 12.5], [14, -18, 11], [-27, -6, 7.5], [27, -7, 7.5], [0, -15, 10.5]])
         { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
       // ขดก้นหอยในแต่ละลอน
       ctx.strokeStyle = dk(c, 0.74); ctx.lineWidth = 1.9; ctx.lineCap = 'round';
@@ -6417,7 +6414,7 @@ function runHeadDecos(ch, RIM, EYE) {
     } else if (p === 'puff') {
       // ผมฟูก้อนเมฆเต็มกบาล
       drewHair = true; ctx.fillStyle = c;
-      for (const [x, y, r] of [[-21, -10, 10.5], [-9, -20, 12], [4, -21, 12], [17, -13, 10.5], [25, -3, 8], [-27, -1, 8], [-1, -10, 12.5]])
+      for (const [x, y, r] of [[-21, -14, 10], [-9, -20, 12], [4, -21, 12], [17, -16, 10.5], [26, -7, 8], [-27, -6, 8], [-1, -15, 10.5]])
         { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
       // ร่องแบ่งก้อนปุย
       ctx.strokeStyle = dk(c, 0.78); ctx.lineWidth = 1.8; ctx.lineCap = 'round';
@@ -6580,8 +6577,11 @@ function runHeadDecos(ch, RIM, EYE) {
   for (const d of ds) {
     const c = d.c, p = d.p;
     AUTOL = !NO_OL.has(p);
-    const _ff = FRONT && FACE_P.has(p);   // ชิ้นเกาะหน้า → เลื่อนตามหน้าตอนหันตรง
-    if (_ff) { ctx.save(); ctx.translate(-11.5, 0); }
+    const attached = FACE_P.has(p);
+    if (attached) {
+      ctx.save();
+      ctx.translate(faceCenter() - 11.5, p === 'facepaint' ? 7 : 2);
+    }
     if (p === 'bow') {
       ctx.fillStyle = c;
       ctx.beginPath(); ctx.moveTo(14, -26); ctx.lineTo(3, -32); ctx.lineTo(3, -20); ctx.closePath(); ctx.fill();
@@ -6933,8 +6933,8 @@ function runHeadDecos(ch, RIM, EYE) {
         { ctx.beginPath(); ctx.arc(x, y, 1.1, 0, TAU); ctx.fill(); }
     } else if (p === 'glasses') {
       line(2.6, c && c !== '#ffffff' ? c : '#3a2a1a');   // ระบุสีกรอบได้ เช่น ทอง
-      ctx.beginPath(); ctx.arc(1.5, -2, 8, 0, TAU); ctx.stroke();
-      ctx.beginPath(); ctx.arc(21.5, -2, 8, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0.1, 0, 9.4, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(22.9, 0, 9.4, 0, TAU); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(9.5, -3); ctx.lineTo(13.5, -3); ctx.stroke();
     } else if (p === 'earstud') {
       // ต่างหูเม็ดเดียวข้างซ้าย
@@ -6944,7 +6944,7 @@ function runHeadDecos(ch, RIM, EYE) {
       ctx.beginPath(); ctx.arc(-27.3, 6.2, 1.1, 0, TAU); ctx.fill();
     } else if (p === 'patch') {
       ctx.fillStyle = '#2a2a2a';
-      ctx.beginPath(); ctx.ellipse(21.5, -3, 7.5, 8.5, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(22.9, -0.5, 8.5, 8.5, 0, 0, TAU); ctx.fill();
       line(2.4, '#2a2a2a');
       ctx.beginPath(); ctx.moveTo(14, -8); ctx.lineTo(-24, -18); ctx.stroke();
     } else if (p === 'freckles') {
@@ -6971,7 +6971,7 @@ function runHeadDecos(ch, RIM, EYE) {
       roundRect(-11, 2, 8, 3.4, 1.7); ctx.fill();
       roundRect(25, 2, 8, 3.4, 1.7); ctx.fill();
     }
-    if (_ff) ctx.restore();
+    if (attached) ctx.restore();
   }
   AUTOL = false;
   return drewHair;
@@ -7194,7 +7194,8 @@ function oval(x, y, rx, ry, color, border, width = 2) {
 }
 function pilotScarf(sliding) {
   ctx.save();
-  ctx.translate(-8, -51);
+  ctx.translate(-8, -49);
+  ctx.scale(FRONT ? 0.72 : 0.83, 0.83);
   if (sliding) { ctx.rotate(1.92); ctx.scale(0.87, 0.64); }
   // Delay the motion towards the tip of each ribbon.
   const wave = FRONT ? 0 : P.anim * 1.4;
@@ -7221,8 +7222,8 @@ function pilotJacket() {
   roundRect(-15, -53, 30, 33, 11);
   ctx.fillStyle = coat; ctx.fill(); ctx.strokeStyle = '#183553'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffe39b'; roundRect(-13, -28, 26, 5, 2); ctx.fill();
-  oval(0, -50, 19, 7, '#fb3952', '#831d38');
-  ctx.save(); ctx.translate(0, -41);
+  oval(0, -49, 18.5, 6, '#fb3952', '#831d38');
+  ctx.save(); ctx.translate(0, -39);
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {
     const a = i * Math.PI / 5, r = i % 2 ? 5 : 9;
@@ -7235,10 +7236,13 @@ function pilotJacket() {
 }
 function pilotGoggles() {
   ctx.save();
-  ctx.rotate(-0.08);
+  ctx.rotate(-0.065);
+  ctx.translate(0,-2);
+  ctx.scale(0.94,0.9);
   ctx.fillStyle = '#522738'; roundRect(-32,-20,65,10,4); ctx.fill();
   ctx.fillStyle = '#ed9b42'; roundRect(-31,-17,62,3,1); ctx.fill();
-  ctx.translate(FRONT ? 0 : 6, -20);
+  ctx.translate(faceCenter(), -20);
+  ctx.scale(0.89, 0.93);
   const glass = ctx.createLinearGradient(0,-8,0,8);
   glass.addColorStop(0,'#192559'); glass.addColorStop(0.6,'#037daf'); glass.addColorStop(1,'#51ffe0');
   for (const x of [-13,13]) {
@@ -7256,130 +7260,98 @@ function pilotGoggles() {
   }
   ctx.restore();
 }
-function pilotFace(blink) {
-  ctx.save(); ctx.translate(FRONT ? 0 : 6, 2);
-  for (const side of [-1, 1]) {
-    const x = side * 12;
-    oval(x*1.36, 8, 5, 2.7, '#f57960');
-    oval(x*1.36-1, 7.4, 1.6, 0.9, '#ffbea0');
-    ctx.save(); ctx.translate(x,0);
-    ctx.scale(1, 1 - blink * 0.89);
-    oval(0, 0, 6.2, 8.3, '#301d31');
-    oval(0, 4.5, 4.2, 2.6, '#078caa');
-    oval(-1.6, -3, 2.5, 2.6, '#fffeeb');
-    oval(2.4, 2.6, 1.2, 1.2, '#8bffff');
-    ctx.restore();
+// Keep the cheeks, eyes and accessories on the same axis when turning.
+function faceCenter() { return FRONT ? 0 : 5.5; }
+
+function candyEye(x, side, color, style, lash, blink) {
+  const happy = style === 'happy';
+  const focused = style === 'sharp' || style === 'fierce';
+  const ink = '#321e32';
+  ctx.save();
+  ctx.translate(x, focused ? 1.6 : 2.1);
+  ctx.lineCap = 'round';
+  if (happy || blink > 0.86) {
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.9;
+    ctx.beginPath(); ctx.moveTo(-5, 1); ctx.quadraticCurveTo(0, happy ? -7 : -2, 5, 1); ctx.stroke();
+  } else {
+    if (focused) {
+      ctx.rotate(-side * 0.15);
+      ctx.strokeStyle = '#fff3cd'; ctx.lineWidth = 2.3;
+      ctx.beginPath(); ctx.moveTo(-side*5,-7); ctx.quadraticCurveTo(1,-9,side*6,-8); ctx.stroke();
+    }
+    ctx.scale(1, (1 - blink * 0.92) * (focused ? 0.77 : 1));
+    if (lash) {
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(side*4,-5); ctx.lineTo(side*6.2,-8);
+      ctx.moveTo(side*5,-3); ctx.lineTo(side*8.4,-5.1); ctx.stroke();
+    }
+    // Cream rim for contrast with dark chocolate, coloured lower iris and sugar glints.
+    oval(0,0,6.85,8.25,'#fff3db');
+    oval(0,-0.35,6.4,7.7,ink);
+    oval(0,1.1,5.35,5.9,color);
+    oval(0,-1.5,5.25,5.8,ink);
+    oval(-2.25,-3.55,2.48,2.48,'#fffef7');
+    oval(2.7,1.75,1.13,1.13,'#fff');
+    oval(-0.9,5.45,1.65,0.72,'rgba(255,255,255,.64)');
   }
-  ctx.beginPath(); ctx.moveTo(-6,9); ctx.quadraticCurveTo(0,11,6,9);
-  ctx.bezierCurveTo(5,19,-5,19,-6,9); ctx.fillStyle = '#612236'; ctx.fill();
-  oval(0,14,3.5,1.8,'#ff7583');
   ctx.restore();
 }
 
-function drawExpression(ch, EYE, RIM, ds0, blink) {
-  if (FRONT) ctx.translate(-11.5, 0);   // หันหน้าตรง: เลื่อนตา-ปากมากึ่งกลางหัว
-  const eyeStyle = ch.deco ? (ch.eyeS || 'round') : (ch.eyeS === 'round' ? 'round' : 'fierce');
+function drawExpression(ch, eyeColor, parts, blink, delight) {
+  const pilot = ch.id === 'brave';
+  const style = pilot ? 'round' : ch.eyeS || 'round';
+  const masked = ch.id === 'ninja';
+  const lash = LASH_IDS.includes(ch.id);
+  const blush = !masked && !parts.some(d => ['blushdot','heartcheek','flamecheek','facepaint','stubble'].includes(d.p));
   ctx.save();
-  if (!FRONT) ctx.translate(-3, 0);
-  ctx.scale(1, 1 - blink * 0.91);
-  if (eyeStyle === 'fierce') {
-  /* --- คิ้วขาวหนาเฉียง + ตาครึ่งวงฟ้า "มุ่งมั่น" (แบบสไปรต์เป๊ะ) --- */
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(-6.5, -8.5); ctx.lineTo(7.5, -4.2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(15.5, -4.2); ctx.lineTo(29, -8.2); ctx.stroke();
-  // ตา: ครึ่งวงล่างสีฟ้า ขอบตัดตรงบนชนคิ้ว
-  const eye = (ex, ey, r, tilt) => {
-    ctx.save();
-    ctx.translate(ex, ey);
-    ctx.rotate(tilt);
-    ctx.fillStyle = EYE;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = RIM; ctx.lineWidth = 1.7;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.closePath(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.beginPath(); ctx.arc(-r * 0.4, r * 0.28, r * 0.2, 0, TAU); ctx.fill();
-    ctx.restore();
-  };
-  eye(1.5, -2.6, 6.2, 0.3);
-  eye(21.5, -2.6, 5.8, -0.28);
-  } else if (eyeStyle === 'round') {
-    /* ตากลมโตแบบคลาสสิก: วงรีตั้ง + ประกายคู่ + ขนตาสำหรับสาว ๆ */
-    const lash = LASH_IDS.includes(ch.id);
-    /* เรขาคณิตตาตามสไปรต์จริง: ตาห่างกว้าง อยู่ค่อนล่างของหัว
-       รูม่านตาดำกินเกือบเต็มดวง + ประกาย 2 เม็ด ไม่มีเปลือกตาหนา */
-    for (const [ex, r] of [[-2, 8.4], [25, 7.9]]) {
-      ctx.fillStyle = RIM;
-      ctx.beginPath(); ctx.ellipse(ex, -1, r + 1.3, r + 2.2, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = EYE;
-      ctx.beginPath(); ctx.ellipse(ex, -1, r, r + 1.1, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#241a10';
-      ctx.beginPath(); ctx.ellipse(ex + 0.6, 0, r * 0.78, r * 0.86, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.97)';
-      ctx.beginPath(); ctx.arc(ex - r * 0.32, -4.6, r * 0.4, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.75)';
-      ctx.beginPath(); ctx.arc(ex + r * 0.34, 3.2, r * 0.18, 0, TAU); ctx.fill();
-      if (lash) {
-        ctx.strokeStyle = RIM; ctx.lineWidth = 1.9; ctx.lineCap = 'round';
-        const sgn = ex < 10 ? -1 : 1;
-        for (const [aa, ll] of [[-1.15, 4.2], [-0.75, 3.6], [-0.35, 3]]) {
-          const bx2 = ex + Math.cos(aa) * (r + 1.2) * sgn, by2 = -3 + Math.sin(aa) * (r + 2.4);
-          ctx.beginPath(); ctx.moveTo(bx2, by2);
-          ctx.lineTo(bx2 + Math.cos(aa - 0.3) * ll * sgn, by2 + Math.sin(aa - 0.3) * ll);
-          ctx.stroke();
-        }
-      }
-    }
-    // แก้มแดงนุ่มเป็นค่าเริ่มต้นของสายน่ารัก (ถ้าไม่มีแก้มเฉพาะตัวอยู่แล้ว)
-    if (lash && !ds0.some(q => q.p === 'blushdot' || q.p === 'heartcheek' || q.p === 'flamecheek')) {
-      ctx.fillStyle = 'rgba(255,120,130,.26)';
-      ctx.beginPath(); ctx.ellipse(-11, 8.6, 4.6, 3.1, 0.1, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(34, 8.6, 4.4, 3, -0.1, 0, TAU); ctx.fill();
-    }
-  } else if (eyeStyle === 'sharp') {
-    /* ตาเรียวเฉียบ */
-    for (const [ex, tilt] of [[-2, 0.18], [25, -0.18]]) {
-      ctx.save(); ctx.translate(ex, -3); ctx.rotate(tilt);
-      ctx.fillStyle = RIM;
-      ctx.beginPath(); ctx.ellipse(0, 0, 7.4, 4.6, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = EYE;
-      ctx.beginPath(); ctx.ellipse(0, 0.4, 6, 3.4, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#2a1e14';
-      ctx.beginPath(); ctx.arc(1, 0.4, 2, 0, TAU); ctx.fill();
+  ctx.translate(faceCenter(),0);
+  for (const side of [-1,1]) {
+    if (blush) {
+      ctx.save(); ctx.translate(side*17.3,10);
+      oval(0,0,5.4,3.4,'rgba(255,124,143,.60)');
+      oval(-1.3,-0.8,1.55,0.83,'rgba(255,245,212,.8)');
       ctx.restore();
-      ctx.strokeStyle = RIM; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(ex - 7, -9.5); ctx.lineTo(ex + 6, -7); ctx.stroke();
     }
-  } else {
-    /* happy: ตาหลับยิ้ม */
-    ctx.strokeStyle = RIM; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(-2, 0, 6.4, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-    ctx.beginPath(); ctx.arc(25, 0, 6, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    if (side === 1 && parts.some(d => d.p === 'patch')) continue;
+    const wink = pilot && !FRONT && side < 0 && G.state === 'menu' && G.time % 5.2 > 4.96;
+    candyEye(side * 11.4, side, pilot ? '#1fc2d6' : eyeColor,
+      delight || wink ? 'happy' : style, lash, blink);
+  }
+  if (!masked) {
+    ctx.lineCap = 'round'; ctx.lineWidth = 2.15;
+    ctx.strokeStyle = '#622338';
+    if (pilot || delight || style === 'happy' || ch.id === 'berry') {
+      ctx.beginPath(); ctx.moveTo(-4.65,11);
+      ctx.quadraticCurveTo(0,12,4.65,11);
+      ctx.bezierCurveTo(4,19.6,-4,19.6,-4.65,11);
+      ctx.fillStyle = '#6a2038'; ctx.fill(); ctx.stroke();
+      oval(0,15.1,2.65,1.58,'#ff8694');
+    } else {
+      ctx.beginPath(); ctx.moveTo(-4,11);
+      ctx.quadraticCurveTo(-0.5,16,4.25,style === 'sharp' ? 10 : 11); ctx.stroke();
+    }
   }
   ctx.restore();
-  if (ch.id === 'ninja') {
-    /* นินจาปิดหน้า — ไม่วาดปาก (ตามสไปรต์จริง) */
-  } else if (eyeStyle === 'fierce') {
-  /* --- ยิ้มเจ้าเล่ห์แดงหนา + ติ่งมุมปาก + จุดแก้ม --- */
-  ctx.strokeStyle = '#d5342b'; ctx.lineWidth = 4.6;
+}
+
+// A round crown tapering gently into full cheeks and a soft chin.
+function cookieHead(pad) {
   ctx.beginPath();
-  ctx.moveTo(0.5, 10);
-  ctx.quadraticCurveTo(11, 15.8, 21.5, 9.2);
-  ctx.stroke();
-  ctx.beginPath(); ctx.arc(-1.2, 8.6, 1.8, Math.PI * 0.35, Math.PI * 1.35); ctx.stroke();
-  // ติ่งมุมปากเข้ม + ไฝจุดเล็ก
-  ctx.fillStyle = RIM;
-  ctx.beginPath(); ctx.ellipse(-8.5, 5.2, 1.5, 2.1, 0.5, 0, TAU); ctx.fill();
-  } else {
-    /* ยิ้มเรียบง่ายแบบสไปรต์คลาสสิก (เล็กลง อยู่ต่ำลง ตามต้นฉบับ) */
-    ctx.strokeStyle = '#d5342b'; ctx.lineWidth = 3.8;
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(11.5, 8, 6, Math.PI * 0.18, Math.PI * 0.82); ctx.stroke();
-  }
-  if (ch.id === 'berry') {
-    ctx.fillStyle = ch.cheek;
-    ctx.beginPath(); ctx.ellipse(-8.5, 8, 5, 3.6, 0.1, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(27, 8, 4.2, 3.2, -0.1, 0, TAU); ctx.fill();
+  ctx.moveTo(0,-29-pad);
+  ctx.bezierCurveTo(21+pad,-29-pad,32+pad,-16,32+pad,2);
+  ctx.bezierCurveTo(32+pad,20+pad,18,28.5+pad,0,28.5+pad);
+  ctx.bezierCurveTo(-18,28.5+pad,-32-pad,20+pad,-32-pad,2);
+  ctx.bezierCurveTo(-32-pad,-16,-21-pad,-29-pad,0,-29-pad);
+  ctx.closePath();
+}
+
+function pilotEars() {
+  for (const side of [-1,1]) {
+    ctx.save(); ctx.translate(side*23,-22);
+    oval(0,0,10.6,10.3,'#ffc87a','#833e27',2.2);
+    oval(0,1,6.7,6.5,'#ff9570','#cb633b',1.45);
+    oval(-3,-6,3.2,1.4,'#fff1bb');
+    ctx.restore();
   }
 }
 
@@ -7392,7 +7364,7 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
   const eB = joints.eB !== undefined ? joints.eB : 0.5;
   const pilot = ch.id === 'brave';
   const B = ch.body, ICING = ch.icing;
-  const RIM = shade(B, -80);
+  const RIM = pilot ? '#90432a' : shade(B, -80);
   const EYE = ch.eye || '#2b8fd6';
   /* สีชุดสำหรับแขน-ขา: ดึงจากชุดที่ใส่ → ใส่เสื้อผ้าจริงทั้งตัวทุกท่า (แบบสไปรต์ทางการ) */
   const ds0 = decosOf(ch) || [];
@@ -7404,8 +7376,8 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
   const GLOVE = pilot ? '#fff1d1' : pickC('gloves');
   const CUFF = pickC('cuffs') || (SLV ? dk(SLV, 0.76) : null);
   // ความเรียวแขนขา ตั้งจากผลวัดสไปรต์ทางการรายตัว: stub ป้อม / slim เรียว / xslim เรียวพิเศษ
-  const LW = ch.limb === 'xslim' ? 0.55 : ch.limb === 'slim' ? 0.72 : 1;
-  const HW = ch.limb === 'xslim' ? 0.72 : ch.limb === 'slim' ? 0.85 : 1;
+  const LW = ch.limb === 'xslim' ? 0.73 : ch.limb === 'slim' ? 0.84 : 0.95;
+  const HW = ch.limb === 'xslim' ? 0.8 : ch.limb === 'slim' ? 0.9 : 1;
 
   const main = ctx;
   ctx = charCtx;
@@ -7448,7 +7420,11 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
     ctx.quadraticCurveTo(-27, -50 + w1, -7, -54);
     ctx.closePath(); ctx.fill();
   }
-  if (pilot) pilotScarf(joints.sliding);
+  if (pilot) {
+    pilotScarf(joints.sliding);
+    ctx.save(); ctx.translate(0, -84 + headBob); ctx.scale(HEAD_X, HEAD_Y);
+    pilotEars(); ctx.restore();
+  }
   runDecos(ch, 'back', RIM);
 
   /* ---------- ทรงขนมปังขิงชิ้นเดียวตามสไปรต์ต้นฉบับ ----------
@@ -7515,16 +7491,16 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
       }
       ctx.restore();
     };
-    if (FRONT) { legP(0.1, 0, -7.5); legP(-0.1, 0, 7.5); }
-    else { legP(legA, kA); legP(legB, kB); }
+    if (FRONT) { legP(0.08, 0, -8.35); legP(-0.08, 0, 8.35); }
+    else { legP(legA, kA, -2.7); legP(legB, kB, 2.7); }
     // ลำตัวทรงลูกแพร์ (คอดบน บานสะโพก)
     roundRect(-14.5 - pad, -58 - pad, 29 + pad * 2, 30 + pad * 2, 12 + pad); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0, -30, 18 + pad, 12.5 + pad, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -32, 16.8 + pad, 11.5 + pad, 0, 0, TAU); ctx.fill();
     // แขน: ปีกเรียวสั้นปลายมน (สามท่อนลดหลั่นให้ tapered)
     const armP = (sh, el, ox) => {
       ctx.save();
       if (mode === 'fill' && SLV) { ctx.strokeStyle = SLV; ctx.fillStyle = SLV; }
-      ctx.translate(ox || (sh > Math.PI ? -6 : 6), -48);
+      ctx.translate(ox || (sh > Math.PI ? -9 : 9), -46);
       ctx.rotate(sh - Math.PI);        // แปลงพิกัด: แขนกางออกหน้า-ข้างแบบสไปรต์
       segP(9, 16 * LW);
       ctx.translate(0, 9);
@@ -7538,18 +7514,19 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
       if (mode === 'fill') ctx.fillStyle = GLOVE || B;   // มือ = สีคุกกี้/ถุงมือ
       if (mode === 'fill') AUTOL = true;   // มือมีเส้นขอบของตัวเอง
       // นิ้วโป้งนวมเล็ก ๆ แบบสไปรต์จริง แล้วค่อยวางฝ่ามือทับ
-      ctx.beginPath(); ctx.arc(-4.6 * HW, 13.2, 2.9 * HW + pad, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc((sh > Math.PI ? 1 : -1) * 4.6 * HW, 11, 2.9 * HW + pad, 0, TAU); ctx.fill();
       ctx.beginPath(); ctx.arc(0, 11, 7.2 * HW + pad, 0, TAU); ctx.fill();
       AUTOL = false;
+      if (mode === 'fill') oval(-1.7, 8, 2.45*HW, 1.2, 'rgba(255,249,225,.5)');
       ctx.restore();
     };
-    if (FRONT) { armP(Math.PI + 0.4, 0.2, -12); armP(Math.PI - 0.4, -0.2, 12); }
+    if (FRONT) { armP(Math.PI + 0.61, -0.1, -13); armP(Math.PI - 0.61, 0.1, 13); }
     else { armP(armA, eA); armP(armB, eB); }
     // หัวโตวงรีกว้าง (สเกลตามสัดส่วนจริง) — มีเส้นขอบคางแยกจากตัว
     ctx.save();
     ctx.translate(0, -84 + headBob);
     if (mode === 'fill') AUTOL = true;
-    ctx.beginPath(); ctx.ellipse(0.5, 0, 32 * HS + pad, 28.5 * HS + pad, 0, 0, TAU); ctx.fill();
+    ctx.scale(HEAD_X, HEAD_Y); cookieHead(pad); ctx.fill();
     AUTOL = false;
     ctx.restore();
   };
@@ -7585,14 +7562,14 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
   /* --- หัว --- */
   ctx.save();
   ctx.translate(0, -84 + headBob);
-  ctx.scale(HS, HS);
+  ctx.scale(HEAD_X, HEAD_Y);
   // เชดหัวแบบสไปรต์จริง: ไฮไลต์โค้งบนกบาล + เงาพระจันทร์เสี้ยวใต้คาง (คลิปในหัว)
   ctx.save();
-  ctx.beginPath(); ctx.ellipse(0.5, 0, 32, 28.5, 0, 0, TAU); ctx.clip();
-  const toast = ctx.createRadialGradient(-10, -15, 2, 0, 0, 31);
+  cookieHead(0); ctx.clip();
+  const toast = ctx.createRadialGradient(-8, -8, 4, 0, 0, 32);
   toast.addColorStop(0, 'rgba(255,236,174,.42)');
-  toast.addColorStop(0.64, 'rgba(255,178,76,.03)');
-  toast.addColorStop(1, 'rgba(109,39,36,.25)');
+  toast.addColorStop(0.64, 'rgba(255,192,123,.15)');
+  toast.addColorStop(1, 'rgba(123,41,55,.19)');
   ctx.fillStyle = toast; ctx.fillRect(-33, -30, 66, 60);
   ctx.strokeStyle = 'rgba(255,242,197,.55)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(0,-1,29,24,0,3.5,4.22); ctx.stroke();
@@ -7652,7 +7629,7 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
     ctx.closePath(); ctx.fill();
     // ผ้าปิดจมูก-ปาก (เลื่อนตามหน้าตอนหันตรง)
     ctx.fillStyle = '#28418c';
-    ctx.beginPath(); ctx.arc(FRONT ? 0.5 : 11.5, 8, 21, Math.PI * 0.06, Math.PI * 0.94); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(faceCenter(), 8, 21, Math.PI * 0.06, Math.PI * 0.94); ctx.closePath(); ctx.fill();
   } else if (ch.id === 'angel') {
     ctx.strokeStyle = 'rgba(255,224,102,.35)'; ctx.lineWidth = 9;
     ctx.beginPath(); ctx.ellipse(0, -40, 18, 5.8, 0, 0, TAU); ctx.stroke();
@@ -7662,13 +7639,12 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
 
   // Static collection portraits always keep their eyes open.
   const blink = FRONT ? 0 : Math.max(0, 1 - Math.abs(G.time % 3.83 - 3.56) / 0.095);
-  if (pilot) pilotFace(blink);
-  else drawExpression(ch, EYE, RIM, ds0, blink);
+  drawExpression(ch, EYE, ds0, blink, joints.delight);
   // หัวสติกเกอร์รูปจริง (ตัวละครเพื่อน): วาดท้ายสุด คลิปวงกลม ทับหน้า-ผมทั้งหมด
   {
     const ph = PHOTO_IMGS[ch.id];
     if (ph && ph.complete && ph.naturalWidth) {
-      const R = 33, cxp = 11.5, cyp = -4;
+      const R = 33, cxp = faceCenter(), cyp = -4;
       ctx.save();
       ctx.beginPath(); ctx.arc(cxp, cyp, R, 0, TAU); ctx.clip();
       // รองพื้นสีแป้งคุกกี้ (ปิดตา-ปากการ์ตูนข้างใต้ + กลืนกับตัว)
@@ -7724,7 +7700,7 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
   /* --- ไม้เท้าลูกกวาด: ลายแดงเฉียงแบบสไปรต์ --- */
   runHeldDecos(ch, RIM);
 
-  finishSprite(dk(B, 0.42));
+  finishSprite(pilot ? '#5a282c' : dk(B, 0.42));
   ctx = main;
   // บีบแนวตั้งเล็กน้อยตอนแปะ (ยึดตำแหน่งเท้าเดิม) — สไปรต์จริงป้อมกว้าง W:H ≈ 0.8
   ctx.drawImage(olOut, -C_OX, -C_OY * SQ, 200, 205 * SQ);
@@ -7770,7 +7746,7 @@ function drawCookieJump(second, progress = clamp((G.time - P.flipStart) / 0.46, 
   }
   cookieBody(pose(0.17,0.08,0), pose(-1.4,0.5,-1.6), pose(0.95,-0.95,0.6),
     pose(1.5,2,2.5), pose(3.9,4.4,3.5), pose(-1,1,2), undefined,
-    { kA: pose(1.15,0.35,1.95), kB: pose(0.3,0.75,1.7),
+    { delight: tuck > 0.38, kA: pose(1.15,0.35,1.95), kB: pose(0.3,0.75,1.7),
       eA: pose(-0.7,0.25,1.2), eB: pose(0.35,0.5,1.2) });
   ctx.restore();
 }
@@ -8866,7 +8842,8 @@ function drawMenu() {
     drawMiniSparkle(102 * Math.cos(a), -84 + 63 * Math.sin(a), 4 + 2 * Math.sin(G.time*4 + i));
   }
   oval(0, 3, 49, 8, 'rgba(9,14,53,.42)');
-  ctx.scale(1.36, 1.36); drawCookieRun(P.anim); ctx.restore();
+  const previewScale = 1.28 * outfitScale(CH());
+  ctx.scale(previewScale, previewScale); drawCookieRun(P.anim); ctx.restore();
   ctx.restore();
   ctx.strokeStyle = '#7a4a24'; ctx.lineWidth = 5; roundRect(fx0, fy0, fw, fh, 16); ctx.stroke();
   ctx.strokeStyle = '#c99a5a'; ctx.lineWidth = 2; roundRect(fx0 + 3, fy0 + 3, fw - 6, fh - 6, 13); ctx.stroke();
@@ -9125,6 +9102,15 @@ for (const k in PHOTO_HEADS) {
   PHOTO_IMGS[k] = im;
 }
 
+// Reserve space for high silhouettes without changing collision boxes.
+function outfitScale(ch) {
+  const parts = decosOf(ch) || [];
+  if (parts.some(d => ['wizhat','bunny','flame'].includes(d.p))) return 0.84;
+  if (ch.id === 'berry' || ch.id === 'angel' ||
+      parts.some(d => ['tophat','piratehat','sprout','horns','fruit','wolfears','cat'].includes(d.p))) return 0.92;
+  return 1;
+}
+
 function cookiePortrait(i) {
   let cv = portCache['c' + i];
   if (!cv) {
@@ -9132,13 +9118,15 @@ function cookiePortrait(i) {
     cv.width = 344; cv.height = 396;   // ความละเอียดสูง ภาพคมบนการ์ดใหญ่+จอ retina
     const pc = cv.getContext('2d');
     const old = ctx; ctx = pc;
-    pc.save(); pc.translate(172, 343); pc.scale(1.59, 1.59);
+    const size = 2.24 * outfitScale(CHARS[i]);
+    pc.save(); pc.translate(172, 326); pc.scale(size, size);
     FRONT = true;   // ภาพยืน = หันหน้าตรงแบบภาพทางการ
     try {
       cookieBody(0, 0, 0, 0, 0, 0, CHARS[i]);
-    } catch (e) {}
-    FRONT = false;
-    pc.restore(); ctx = old;
+    } finally {
+      FRONT = false;
+      pc.restore(); ctx = old;
+    }
     portCache['c' + i] = cv;
   }
   return cv;
@@ -9160,6 +9148,29 @@ function petPortrait(i) {
 
 /* ---------- กริดเลือกแบบหลายหน้า (ใช้ร่วมคุกกี้/สัตว์เลี้ยง) ----------
    คลิกการ์ด = ดูรายละเอียด · ซื้อ/เลือกใช้ ด้วยปุ่มในแถบล่าง */
+// Give the full outfit a light backdrop, even when the character is locked.
+function drawCastCard(i, x, y, focused, using, bob) {
+  const palettes = ['#ffcd83', '#ffb3bf', '#b6cbff', '#b4efe1', '#e5bff8'];
+  ctx.save();
+  ctx.translate(x + 89, y);
+  roundRect(-81, 8, 162, 181, 10); ctx.clip();
+  const glow = ctx.createRadialGradient(0, 90, 18, 0, 96, 125);
+  glow.addColorStop(0, '#fffdf1'); glow.addColorStop(1, palettes[i % palettes.length]);
+  ctx.fillStyle = glow; ctx.fillRect(-81, 8, 162, 181);
+  for (let j = 0; j < 4; j++) {
+    drawMiniSparkle([-59, 53, 65, -60][j], [61, 49, 125, 139][j],
+      5 + (focused ? 2 * Math.sin(G.time*4 + j) : 0));
+  }
+  oval(0, 172, 44, 7, 'rgba(123,55,51,.18)');
+  ctx.drawImage(cookiePortrait(i), -89, 3 + bob, 178, 205);
+  if (using) {
+    oval(64, 25, 11, 11, '#21715c', '#fffbe3', 1.6);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(59,25); ctx.lineTo(63,29); ctx.lineTo(69,21); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawGrid(LIST, kind) {
   const isChar = kind === 'char';
   const cw = 178, chh = 242, gapX = 12, gapY = 8;   // แถวเดียว การ์ดใหญ่เต็มโซน
@@ -9208,6 +9219,8 @@ function drawGrid(LIST, kind) {
       ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3;
       roundRect(x + 4.5, y + 4.5, cw - 9, chh - 9, 8); ctx.stroke();
     }
+    const bob = focused ? Math.sin(G.time * 5) * 2.5 : 0;
+    if (isChar) drawCastCard(i, x, y, focused, using, bob);
     // ป้ายเกรด
     ctx.fillStyle = GRADES[it.grade] || '#9aa7b0';
     roundRect(x + 6, y + 6, 26, 17, 6); ctx.fill();
@@ -9215,15 +9228,14 @@ function drawGrid(LIST, kind) {
     ctx.fillStyle = '#fff';
     ctx.fillText(it.grade, x + 19, y + 19);
 
-    // ภาพ (จากแคช)
-    ctx.save();
-    if (!owned) ctx.globalAlpha = 0.38;
-    const bob = focused ? Math.sin(G.time * 5) * 2.5 : 0;
-    if (isChar) ctx.drawImage(cookiePortrait(i), x + 3, y + 12 + bob, 172, 198);
-    else ctx.drawImage(petPortrait(i), x + 26, y + 52 + bob, 126, 126);
-    ctx.restore();
+    if (!isChar) {
+      ctx.save();
+      if (!owned) ctx.globalAlpha = 0.38;
+      ctx.drawImage(petPortrait(i), x + 26, y + 52 + bob, 126, 126);
+      ctx.restore();
+    }
     if (!owned) drawIcon('lock', x + cw - 16, y + 18, 17);
-    if (using) {
+    if (using && !isChar) {
       ctx.font = 'bold 10px Trebuchet MS'; ctx.textAlign = 'center';
       ctx.fillStyle = '#ffd24a';
       ctx.fillText('✓ ใช้อยู่', x + cw / 2, y + 34);
@@ -9233,15 +9245,15 @@ function drawGrid(LIST, kind) {
     ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'center';
     ctx.fillStyle = focused ? '#7ec8ff' : using ? '#ffd24a' : '#fff';
     let nm = it.name.replace('คุกกี้', '');
-    if (nm.length > 12) nm = nm.slice(0, 11) + '…';
-    ctx.fillText(nm, x + cw / 2, y + chh - 28);
+    if (ctx.measureText(nm).width > cw - 16) ctx.font = 'bold 14px Trebuchet MS';
+    ctx.fillText(nm, x + cw / 2, y + chh - 28, cw - 16);
     ctx.font = 'bold 14px Trebuchet MS';
     if (owned) {
       ctx.fillStyle = '#aee4ff';
       const lv = (isChar ? G.charLv : G.petLv)[i] || 1;
       const gd = !isChar && (G.petGrade[i] || 0) > 0 ? '  +' + G.petGrade[i] : '';
       if (gd) { ctx.fillStyle = '#ff8ad0'; }
-      ctx.fillText('Lv.' + lv + gd, x + cw / 2, y + chh - 9);
+      ctx.fillText((isChar && using ? 'ใช้อยู่ · ' : '') + 'Lv.' + lv + gd, x + cw / 2, y + chh - 9);
     } else {
       ctx.fillStyle = '#ffd24a';
       ctx.fillText('🪙' + (it.cost >= 1000 ? (it.cost / 1000) + 'k' : it.cost), x + cw / 2, y + chh - 9);
@@ -9270,7 +9282,7 @@ function drawGrid(LIST, kind) {
   const dy = 334;
   drawPanel(16, dy, W - 32, 92, 14);
   ctx.save();
-  if (isChar) { ctx.translate(64, dy + 78); ctx.scale(0.42, 0.42);
+  if (isChar) { ctx.translate(60, dy + 87); ctx.scale(0.61, 0.61);
     ctx.drawImage(cookiePortrait(focus), -65, -140, 130, 150); ctx.restore(); }
   else { ctx.restore(); ctx.drawImage(petPortrait(focus), 28, dy + 12, 68, 68); }
   ctx.textAlign = 'left';
