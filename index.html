@@ -54,7 +54,7 @@ canvas.height = Math.round(H * DPR);
 const charCanvas = document.createElement('canvas');
 const CSS = 2;                       // ซูเปอร์แซมเปิล 2x ให้ขอบคม
 const C_OX = 100, C_OY = 160;        // จุดกำเนิด (กึ่งกลางเท้า) ในพิกัด offscreen
-const HEAD_X = 1.035, HEAD_Y = 1.18; // Account for the final vertical sprite scaling.
+const HEAD_X = 1.085, HEAD_Y = 1.155; // Account for the final vertical sprite scaling.
 const SQ = 0.88;                     // บีบแนวตั้งรวม → สัดส่วนป้อมแบบสไปรต์จริง
 charCanvas.width = 200 * CSS;
 charCanvas.height = 205 * CSS;
@@ -74,7 +74,7 @@ const petCC = document.createElement('canvas');
 petCC.width = charCanvas.width; petCC.height = charCanvas.height;
 const petCCtx = petCC.getContext('2d');
 let petCCid = null, petCCt = -1;
-function finishSprite(olc) {
+function finishSprite(olc, outline = 3.4) {
   // 1) เงาดำรูปเดียวกับตัวละคร — สีขอบดึงจากสีตัวคุกกี้ (hue เดียวกัน เข้มกว่า)
   olTmpCtx.setTransform(1, 0, 0, 1, 0, 0);
   olTmpCtx.clearRect(0, 0, olTmp.width, olTmp.height);
@@ -86,7 +86,7 @@ function finishSprite(olc) {
   // 2) ปั๊มเส้นขอบ 8 ทิศรอบตัว แล้ววางตัวจริงทับ
   olOutCtx.setTransform(1, 0, 0, 1, 0, 0);
   olOutCtx.clearRect(0, 0, olOut.width, olOut.height);
-  const d = 3.4;
+  const d = outline;
   for (const [dx, dy] of [[d,0],[-d,0],[0,d],[0,-d],[d*0.7,d*0.7],[-d*0.7,d*0.7],[d*0.7,-d*0.7],[-d*0.7,-d*0.7]])
     olOutCtx.drawImage(olTmp, dx, dy);
   olOutCtx.drawImage(charCanvas, 0, 0);
@@ -553,7 +553,7 @@ function CK(id, name, grade, cost, col, deco, ex) {
 const CHARS = [
   Object.assign({ id: 'brave', name: 'คุกกี้ผู้กล้า', cost: 0,
     desc: ['สมดุลทุกด้าน', 'เพื่อนคู่ใจนักวิ่ง'],
-    body: '#f2b567', icing: '#fff8f0', button: '#e0453a', cheek: 'rgba(242,120,145,.6)', eye: '#1e78d2',
+    body: '#e9974e', icing: '#fff8f0', button: '#e0453a', cheek: 'rgba(242,120,145,.6)', eye: '#1e78d2',
     jumps: 2, hpBonus: 0, revives: 1, boostBonus: 0, comboT: 1.2, pitGuard: 1 },
     { grade: 'C', deco: null, eyeS: 'fierce', sk: 'strike', mate: 'chocodrop' }),
   Object.assign({ id: 'berry', name: 'คุกกี้สตรอว์เบอร์รี', cost: 1500,
@@ -3554,6 +3554,13 @@ function dust(x, y, n = 5) {
       t: 0, c: 'rgba(210,180,130,.7)', r: rnd(5, 11), smoke: true });
 }
 function floatText(x, y, text, c = '#fff', big = false) {
+  // Start pickups above the runner, then allow their existing drift to carry them away.
+  if (G.state === 'play' && !P.dead && Math.abs(x - P.x - 30) < 112) {
+    const scale = P.giantT > 0 ? 1.6 : 1;
+    const top = P.y - (P.sliding ? 32 : 56) * scale;
+    if (top > 65) y = Math.min(y, big && top > 106 ? top - 35 : top);
+    else if (y > top && y < P.y + P.h * scale) x = P.x + 124 * scale;
+  }
   floaters.push({ x, y, text, c, t: 0, big });
 }
 
@@ -7195,10 +7202,10 @@ function oval(x, y, rx, ry, color, border, width = 2) {
 function pilotScarf(sliding) {
   ctx.save();
   ctx.translate(-8, -49);
-  ctx.scale(FRONT ? 0.72 : 0.83, 0.83);
+  ctx.scale(FRONT ? 0.72 : 0.96, 0.82);
   if (sliding) { ctx.rotate(1.92); ctx.scale(0.87, 0.64); }
   // Delay the motion towards the tip of each ribbon.
-  const wave = FRONT ? 0 : P.anim * 1.4;
+  const wave = FRONT ? 0 : P.anim * 1.14;
   for (let i = 1; i >= 0; i--) {
     const a = 5 * Math.sin(wave + i), b = 8 * Math.sin(wave - 1.5 + i);
     ctx.save(); ctx.rotate(i ? -0.41 : 0.04);
@@ -7207,9 +7214,9 @@ function pilotScarf(sliding) {
     ctx.lineTo(-51, 10 + b); ctx.lineTo(-60, 16 + b);
     ctx.bezierCurveTo(-36, 25 + b, -18, 3 + a, 0, 7);
     ctx.closePath();
-    ctx.fillStyle = i ? '#bc2045' : '#fc3c50'; ctx.fill();
+    ctx.fillStyle = i ? '#be183b' : '#ff3943'; ctx.fill();
     ctx.strokeStyle = '#741f34'; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.strokeStyle = '#ffb584'; ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffe090'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(-43, 6+b); ctx.lineTo(-46, 15+b); ctx.stroke();
     ctx.restore();
   }
@@ -7234,11 +7241,32 @@ function pilotJacket() {
   oval(-1, -2, 2, 1.5, '#fffad8');
   ctx.restore(); ctx.restore();
 }
+function pilotWings(sliding) {
+  // Piped vanilla feathers and a diamond-shaped amber sweet on each strap.
+  for (const side of FRONT ? [-1,1] : [-1]) {
+    ctx.save();
+    ctx.translate(27*side, -13); ctx.scale(side,1);
+    if (sliding) { ctx.scale(0.72,0.88); ctx.rotate(-0.92); }
+    else ctx.rotate(FRONT ? -0.12 : 0.17 + Math.sin(P.anim*1.15)*0.08);
+    ctx.beginPath();
+    ctx.moveTo(0,-4); ctx.quadraticCurveTo(9,-4,17,-10);
+    ctx.quadraticCurveTo(17,-3,11,-1);
+    ctx.lineTo(15,-1); ctx.quadraticCurveTo(13,5,7,5);
+    ctx.quadraticCurveTo(6,9,-1,8); ctx.closePath();
+    ctx.fillStyle = '#fff6d9'; ctx.fill();
+    ctx.strokeStyle = '#723628'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#ffc743';
+    ctx.beginPath(); ctx.moveTo(-5,0); ctx.lineTo(0,-6); ctx.lineTo(5,0);
+    ctx.lineTo(0,6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    oval(0,-2,1.3,1.3,'#ffeeb9');
+    ctx.restore();
+  }
+}
 function pilotGoggles() {
   ctx.save();
   ctx.rotate(-0.065);
-  ctx.translate(0,-2);
-  ctx.scale(0.94,0.9);
+  ctx.translate(0,-4);
+  ctx.scale(0.95,0.92);
   ctx.fillStyle = '#522738'; roundRect(-32,-20,65,10,4); ctx.fill();
   ctx.fillStyle = '#ed9b42'; roundRect(-31,-17,62,3,1); ctx.fill();
   ctx.translate(faceCenter(), -20);
@@ -7261,11 +7289,12 @@ function pilotGoggles() {
   ctx.restore();
 }
 // Keep the cheeks, eyes and accessories on the same axis when turning.
-function faceCenter() { return FRONT ? 0 : 5.5; }
+function faceCenter() { return FRONT ? 0 : 7.25; }
 
 function candyEye(x, side, color, style, lash, blink) {
   const happy = style === 'happy';
   const focused = style === 'sharp' || style === 'fierce';
+  const racing = style === 'race';
   const ink = '#321e32';
   ctx.save();
   ctx.translate(x, focused ? 1.6 : 2.1);
@@ -7274,6 +7303,25 @@ function candyEye(x, side, color, style, lash, blink) {
     ctx.strokeStyle = ink; ctx.lineWidth = 2.9;
     ctx.beginPath(); ctx.moveTo(-5, 1); ctx.quadraticCurveTo(0, happy ? -7 : -2, 5, 1); ctx.stroke();
   } else {
+    if (racing) {
+      ctx.rotate(-side * 0.23);
+      ctx.scale(1, 1 - blink*0.86);
+      // A flat upper eyelid gives a determined expression without losing the glint.
+      ctx.beginPath(); ctx.moveTo(-7,-4); ctx.lineTo(7,-4);
+      ctx.bezierCurveTo(9,10,-8,11,-7,-4);
+      ctx.fillStyle = '#fff8e4'; ctx.fill();
+      ctx.lineWidth = 1.65; ctx.strokeStyle = ink; ctx.stroke();
+      ctx.save(); ctx.clip();
+      oval(1,-0.5,5.5,6.7,'#0095be');
+      oval(1,-2,4.6,5,ink); oval(2,4.3,2.8,1.25,'#65fff4');
+      oval(-0.8,-1.8,1.7,1.7,'white');
+      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(-8,-6.7); ctx.quadraticCurveTo(0,-7.6,8,-6.7);
+      ctx.strokeStyle = '#723824'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = '#fff7d4'; ctx.lineWidth = 3.3; ctx.stroke();
+      ctx.restore();
+      return;
+    }
     if (focused) {
       ctx.rotate(-side * 0.15);
       ctx.strokeStyle = '#fff3cd'; ctx.lineWidth = 2.3;
@@ -7299,7 +7347,9 @@ function candyEye(x, side, color, style, lash, blink) {
 
 function drawExpression(ch, eyeColor, parts, blink, delight) {
   const pilot = ch.id === 'brave';
-  const style = pilot ? 'round' : ch.eyeS || 'round';
+  const racing = pilot && !FRONT && G.state === 'play' && !P.dead &&
+    (P.boostT > 0 || P.sliding || G.combo >= 10 || G.bonusT > 0);
+  const style = racing ? 'race' : pilot ? 'round' : ch.eyeS || 'round';
   const masked = ch.id === 'ninja';
   const lash = LASH_IDS.includes(ch.id);
   const blush = !masked && !parts.some(d => ['blushdot','heartcheek','flamecheek','facepaint','stubble'].includes(d.p));
@@ -7320,7 +7370,13 @@ function drawExpression(ch, eyeColor, parts, blink, delight) {
   if (!masked) {
     ctx.lineCap = 'round'; ctx.lineWidth = 2.15;
     ctx.strokeStyle = '#622338';
-    if (pilot || delight || style === 'happy' || ch.id === 'berry') {
+    if (racing && !delight) {
+      ctx.beginPath(); ctx.moveTo(-8,10);
+      ctx.quadraticCurveTo(1,13,8,8.5);
+      ctx.bezierCurveTo(6,19,-4,19,-8,10);
+      ctx.fillStyle = '#6c2330'; ctx.fill(); ctx.stroke();
+      oval(1,15,3,1.25,'#ff8986');
+    } else if (pilot || delight || style === 'happy' || ch.id === 'berry') {
       ctx.beginPath(); ctx.moveTo(-4.65,11);
       ctx.quadraticCurveTo(0,12,4.65,11);
       ctx.bezierCurveTo(4,19.6,-4,19.6,-4.65,11);
@@ -7444,10 +7500,10 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
     const legP = (hip, knee, ox) => {
       ctx.save();
       if (mode === 'fill' && LEGC) { ctx.strokeStyle = LEGC; ctx.fillStyle = LEGC; }
-      ctx.translate(ox || 0, -26);
+      ctx.translate(ox || 0, -27);
       ctx.rotate(hip);
-      segP(9, 13.5 * LW);
-      ctx.translate(0, 9);
+      segP(10, 14.25 * LW);
+      ctx.translate(0, 10);
       ctx.rotate(knee * 0.75);
       segP(9, 12.5 * LW);
       const fxq = FRONT ? 0 : 2;
@@ -7477,6 +7533,11 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
         }
       }
       AUTOL = false;
+      if (mode === 'fill' && !SHOEST && !SHOE) {
+        ctx.strokeStyle = ch.icing || '#fff6dc';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-4.6*LW,4); ctx.quadraticCurveTo(0,6.8,4.6*LW,4); ctx.stroke();
+      }
       if (mode === 'fill' && pilot) {
         oval(fxq + 1, 12.5, 7.8, 2.4, '#ffc75c');
         oval(fxq + 2, 8.6, 3, 1.2, '#ffe9c2');
@@ -7492,7 +7553,7 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
       ctx.restore();
     };
     if (FRONT) { legP(0.08, 0, -8.35); legP(-0.08, 0, 8.35); }
-    else { legP(legA, kA, -2.7); legP(legB, kB, 2.7); }
+    else { legP(legA, kA, -3.6); legP(legB, kB, 3.6); }
     // ลำตัวทรงลูกแพร์ (คอดบน บานสะโพก)
     roundRect(-14.5 - pad, -58 - pad, 29 + pad * 2, 30 + pad * 2, 12 + pad); ctx.fill();
     ctx.beginPath(); ctx.ellipse(0, -32, 16.8 + pad, 11.5 + pad, 0, 0, TAU); ctx.fill();
@@ -7520,8 +7581,15 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
       if (mode === 'fill') oval(-1.7, 8, 2.45*HW, 1.2, 'rgba(255,249,225,.5)');
       ctx.restore();
     };
-    if (FRONT) { armP(Math.PI + 0.61, -0.1, -13); armP(Math.PI - 0.61, 0.1, 13); }
-    else { armP(armA, eA); armP(armB, eB); }
+    if (FRONT) {
+      // Angle the free hand out, keeping the other one near carried items.
+      const reach = pilot ? 1.38 : ch.eyeS === 'happy' ? 1.03 : ch.eyeS === 'sharp' ? 0.42 : 0.7;
+      armP(Math.PI + reach, pilot ? 1.3 : -0.1, -13);
+      armP(Math.PI - 0.61, 0.1, 13);
+    }
+    else if (joints.stride !== undefined) {
+      armP(armA, eA, 9);
+    } else { armP(armA, eA); armP(armB, eB); }
     // หัวโตวงรีกว้าง (สเกลตามสัดส่วนจริง) — มีเส้นขอบคางแยกจากตัว
     ctx.save();
     ctx.translate(0, -84 + headBob);
@@ -7559,6 +7627,19 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
       { ctx.beginPath(); ctx.ellipse(dx, dy, 1.5, 2.3, 0.4, 0, TAU); ctx.fill(); }
   }
 
+  if (!FRONT && joints.stride !== undefined) {
+    const s = joints.stride;
+    const elbowX = -10 - s*13, elbowY = -35 - 8*s*s;
+    const fistX = elbowX + 8 - s*14, fistY = elbowY - 6 + 2*s;
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(-9,-45); ctx.lineTo(elbowX,elbowY); ctx.lineTo(fistX,fistY);
+    ctx.strokeStyle = dk(SLV || B,0.48); ctx.lineWidth = 17*LW; ctx.stroke();
+    ctx.strokeStyle = SLV || B; ctx.lineWidth = 12.5*LW; ctx.stroke();
+    oval(fistX,fistY,8.5*HW,8.1*HW,GLOVE || B,dk(SLV || B,0.52),2.1);
+    oval(fistX-2,fistY-3,3*HW,1.75*HW,'#ffffff87');
+    ctx.restore();
+  }
+
   /* --- หัว --- */
   ctx.save();
   ctx.translate(0, -84 + headBob);
@@ -7566,6 +7647,10 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
   // เชดหัวแบบสไปรต์จริง: ไฮไลต์โค้งบนกบาล + เงาพระจันทร์เสี้ยวใต้คาง (คลิปในหัว)
   ctx.save();
   cookieHead(0); ctx.clip();
+  if (pilot) {
+    ctx.strokeStyle = '#ffe6a7'; ctx.lineWidth = 2.1;
+    ctx.beginPath(); ctx.ellipse(0,0,29.2,25.5,0,0.41,Math.PI*1.02); ctx.stroke();
+  }
   const toast = ctx.createRadialGradient(-8, -8, 4, 0, 0, 32);
   toast.addColorStop(0, 'rgba(255,236,174,.42)');
   toast.addColorStop(0.64, 'rgba(255,192,123,.15)');
@@ -7577,6 +7662,7 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
 
   if (pilot) {
     pilotGoggles();
+    pilotWings(joints.sliding);
   } else if (ch.id === 'berry') {
     ctx.fillStyle = '#e8506e';
     ctx.beginPath();
@@ -7700,7 +7786,7 @@ function cookieBody(bodyTilt, legA, legB, armA, armB, headBob, ch, joints) {
   /* --- ไม้เท้าลูกกวาด: ลายแดงเฉียงแบบสไปรต์ --- */
   runHeldDecos(ch, RIM);
 
-  finishSprite(pilot ? '#5a282c' : dk(B, 0.42));
+  finishSprite(pilot ? '#512132' : dk(B, 0.36), 4.7);
   ctx = main;
   // บีบแนวตั้งเล็กน้อยตอนแปะ (ยึดตำแหน่งเท้าเดิม) — สไปรต์จริงป้อมกว้าง W:H ≈ 0.8
   ctx.drawImage(olOut, -C_OX, -C_OY * SQ, 200, 205 * SQ);
@@ -7713,15 +7799,15 @@ function drawCookieRun(t, ch) {
   const lift = (1 - Math.cos(phase * 2)) * 0.5;
   // Compress on contact, extend at push-off, let the head follow a little later.
   const sy = 1 - 0.038 * Math.cos(phase * 2 + 0.65);
-  const hip = s => s * (s < 0 ? 1.42 : 0.84) - 0.18;
-  const knee = s => 0.08 + 1.55 * Math.max(0, s) ** 1.5;
-  const heel = Math.sin(phase - 0.72);
+  const hip = s => s * (s < 0 ? 1.48 : 0.99) - 0.25;
+  const knee = s => 0.08 + 1.8 * Math.max(0, s) ** 1.5;
+  const heel = Math.sin(phase - 1.06);
   ctx.save();
-  ctx.translate(0, 1 - 3 * lift);
+  ctx.translate(-5, -0.6 - 4.4 * lift);
   ctx.scale(1 / sy, sy);
-  cookieBody(0.19 + 0.032 * step, hip(swing), hip(-swing),
-    3.98 - swing * 0.68, 2.17 + swing * 0.76, -1.2 + 1.4 * Math.cos(phase * 2 - 0.7), ch,
-    { kA: knee(heel), kB: knee(-heel), eA: 0.68 + 0.32 * swing, eB: -0.68 + 0.32 * swing });
+  cookieBody(0.255 + 0.045 * step, hip(swing), hip(-swing),
+    Math.PI - swing * 1.18, 0, -0.5 + 1.7 * Math.cos(phase * 2 - 0.7), ch,
+    { kA: knee(heel), kB: knee(-heel), eA: -1.24, stride: swing });
   ctx.restore();
 }
 
@@ -7753,7 +7839,7 @@ function drawCookieJump(second, progress = clamp((G.time - P.flipStart) / 0.46, 
 function drawCookieSlide(t) {
   const wave = Math.sin(t * 1.65);
   ctx.save();
-  ctx.translate(43, -20 + wave);
+  ctx.translate(43, -23 + wave);
   ctx.scale(1, 0.72);
   ctx.rotate(-1.43 + wave * 0.012);
   ctx.scale(1, 0.92);
@@ -8342,14 +8428,11 @@ function drawTitleText(text, x, y, size, fill1 = '#ffe9a0', fill2 = '#ff8b2e') {
 
 /* ---------- HUD ---------- */
 function drawHUD() {
-  // ⚡ หลอดสกิลลอยเหนือหัวตัวละคร
+  // แยกหลอดสกิลออกจากตัวละครเพื่อให้เห็นท่ากระโดดได้ชัด
   if (!P.dead && !P.fallingPit) {
     const full = G.skill >= 100;
     const frac = clamp(G.skill / 100, 0, 1);
-    const scale = P.giantT > 0 ? 1.6 : 1;
-    const sw = 60, sh = 9;
-    const sx = P.x + (P.w * scale) / 2 - sw / 2;
-    const sy = P.y - 20 - (scale - 1) * P.h;
+    const sx = 367, sy = 29, sw = 65, sh = 11;
     // เรืองแสงตอนเต็ม
     if (full) {
       const gl = 0.45 + Math.sin(G.time * 9) * 0.25;
@@ -8384,38 +8467,39 @@ function drawHUD() {
       ctx.fillText('แตะปุ่มสกิล!', sx + sw / 2, sy - 8);
     }
   }
-  const bx = 24, by = 20, bw = 330, bh = 26;
+  const bx = 38, by = 20, bw = 316, bh = 26;
   ctx.fillStyle = 'rgba(60,30,0,.55)';
   roundRect(bx - 4, by - 4, bw + 8, bh + 8, 14); ctx.fill();
   const hpFrac = G.hp / G.hpMax;
-  const hpC = hpFrac > 0.5 ? '#7bd94a' : hpFrac > 0.25 ? '#ffce2e' : '#ff5f5f';
-  ctx.fillStyle = '#3d2410';
-  roundRect(bx, by, bw, bh, 11); ctx.fill();
-  if (hpFrac > 0.01) {
-    ctx.fillStyle = hpC;
-    roundRect(bx, by, Math.max(14, bw * hpFrac), bh, 11); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.35)';
-    roundRect(bx + 3, by + 3, Math.max(8, bw * hpFrac - 6), 8, 5); ctx.fill();
-  }
-
-  // หน้าคุกกี้ที่หัวแถบพลัง
   ctx.save();
-  ctx.translate(bx + 2, by + bh / 2);
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(0, 0, 21, 0, TAU); ctx.fill();
-  ctx.fillStyle = CH().body;
-  ctx.beginPath(); ctx.arc(0, 0, 18, 0, TAU); ctx.fill();
-  ctx.fillStyle = CH().icing;
-  ctx.beginPath(); ctx.arc(0, -3, 18, Math.PI * 1.05, Math.PI * 1.95);
-  ctx.quadraticCurveTo(10, -15, 4, -9);
-  ctx.quadraticCurveTo(0, -16, -4, -9);
-  ctx.quadraticCurveTo(-8, -16, -12, -7);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#3a2410';
-  ctx.beginPath(); ctx.ellipse(-4, 1, 2.4, 3.2, 0, 0, TAU); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(5, 1, 2.4, 3.2, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#8a5a28'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(1, 6, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.fillStyle = '#492138'; roundRect(bx-3,by-3,bw+6,bh+6,16); ctx.fill();
+  ctx.strokeStyle = '#ffdb87'; ctx.lineWidth = 2.5; ctx.stroke();
+  if (hpFrac > 0.01) {
+    const hp = ctx.createLinearGradient(0,by,0,by+bh);
+    const shades = hpFrac > 0.5 ? ['#c7ff83','#75e64f','#34b957']
+      : hpFrac > 0.25 ? ['#fff57e','#ffbb3d','#ff8c32'] : ['#ffa490','#f94a55','#cb284e'];
+    shades.forEach((color,i) => hp.addColorStop(i/2,color));
+    ctx.fillStyle = hp;
+    roundRect(bx, by, Math.max(14, bw * hpFrac), bh, 13); ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = '#ffffff24'; ctx.lineWidth = 9;
+    ctx.beginPath();
+    for (let x = bx; x < bx+bw; x += 23) {
+      ctx.moveTo(x,by); ctx.lineTo(x-14,by+bh);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff66'; roundRect(bx+4,by+3,bw-9,5,2.5); ctx.fill();
+    ctx.restore();
+  }
+  // Reuse the selected portrait at the same zoom for every hat.
+  ctx.translate(bx-6,by+bh/2);
+  oval(0,0,27,27,'#ffe49c','#4a2132',3);
+  oval(0,0,23.5,23.5,'#ffb451','#fff9da',2);
+  ctx.clip();
+  const portrait = cookiePortrait(G.charIdx);
+  const pixels = 2.24 * outfitScale(CH());
+  const size = 82 * pixels;
+  ctx.drawImage(portrait,172-size/2,326-(84*SQ)*pixels-size/2,size,size,-24,-24,48,48);
   ctx.restore();
 
   if (hpFrac < 0.25 && Math.floor(G.time * 3) % 2 === 0) {
